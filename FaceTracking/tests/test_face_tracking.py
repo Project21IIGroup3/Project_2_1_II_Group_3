@@ -8,7 +8,6 @@ class _Keypoint:
         self.x = x
         self.y = y
 
-
 class _Detection:
     def __init__(self, keypoints):
         self.keypoints = keypoints

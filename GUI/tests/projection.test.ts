@@ -6,7 +6,7 @@ import {
 	lerpEye,
 	NEAR,
 	zoomStep
-} from "./projection";
+} from "../src/routes/projection";
 
 describe("headFromMouse", () => {
 	it("maps the window centre to the origin", () => {
@@ -59,7 +59,7 @@ describe("lerpEye", () => {
 		const target = { x: 0.1, y: 0, z: 0.6 };
 		let eye = { x: 0, y: 0, z: 0.6 };
 		const first = lerpEye(eye, target, 1);
-		expect(Math.abs(first.x)).toBeLessThan(0.01); //alpha = 0.02
+		expect(Math.abs(first.x)).toBeLessThan(0.01); // alpha = 0.02
 
 		for (let i = 0; i < 500; i++) {
 			eye = lerpEye(eye, target, 1);
@@ -73,7 +73,7 @@ describe("frustumEdges", () => {
 		const { left, right, bottom, top } = frustumEdges({ x: 0, y: 0, z: 0.6 }, 1, 16 / 9);
 		expect(left).toBeCloseTo(-right);
 		expect(bottom).toBeCloseTo(-top);
-		//the screen is 0.3 m tall, so the half-height is 0.15 at z = 0.6
+		// the screen is 0.3 m tall, so the half-height is 0.15 at z = 0.6
 		const k = NEAR / 0.6;
 		expect(top).toBeCloseTo(0.15 * k);
 		expect(right).toBeCloseTo(0.15 * (16 / 9) * k);
@@ -83,7 +83,7 @@ describe("frustumEdges", () => {
 		const eye = { x: 0.1, y: -0.05, z: 0.6 };
 		const k = NEAR / 0.6;
 		const { left, right, bottom, top } = frustumEdges(eye, 1, 1);
-		expect(right - left).toBeCloseTo(0.3 * k); //width is eye-independent
+		expect(right - left).toBeCloseTo(0.3 * k); // width is eye-independent
 		expect(left).toBeCloseTo((-0.15 - 0.1) * k);
 		expect(right).toBeCloseTo((0.15 - 0.1) * k);
 		expect(bottom).toBeCloseTo((-0.15 + 0.05) * k);

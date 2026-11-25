@@ -9,7 +9,7 @@ from pathlib import Path
 
 from bridge import Bridge
 
-FACETRACKING_DIR = Path(__file__).resolve().parent
+FACETRACKING_DIR = Path(__file__).resolve().parent.parent
 HOST = "127.0.0.1"
 PORT = 8765
 
@@ -48,7 +48,7 @@ class SyntheticSweepTests(unittest.TestCase):
     def test_event_negates_the_normalized_offset(self):
         #fixed positions make the math deterministic
         self.bridge.position = lambda: ((0.6, 0.4), "Test/No Camera", False)
-        self.bridge.calibrate()  # reference = (0.6, 0.4)
+        self.bridge.calibrate()  #reference = (0.6, 0.4)
         self.bridge.position = lambda: ((0.7, 0.4), "Test/No Camera", False)
         event = self.bridge.event()
         #normalized dx = 0.1, and the bridge flips the sign for screen space

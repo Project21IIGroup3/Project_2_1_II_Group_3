@@ -1,12 +1,12 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { calibrate, connectEye, eye, type EyeEvent } from "./eye";
+import { calibrate, connectEye, eye, type EyeEvent } from "../src/routes/eye";
 
 /** Minimal stand-in for the browser WebSocket, driven manually by the tests. */
 class FakeWebSocket {
 	static instances: FakeWebSocket[] = [];
 	static OPEN = 1;
 
-	readyState = 0; //CONNECTING
+	readyState = 0; // CONNECTING
 	sent: string[] = [];
 	url: string;
 	onopen: (() => void) | null = null;
@@ -23,7 +23,7 @@ class FakeWebSocket {
 	}
 
 	close() {
-		//the real close handshake is async; tests fire onclose themselves
+		// the real close handshake is async; tests fire onclose themselves
 	}
 }
 
@@ -123,24 +123,24 @@ describe("eye.ts websocket client", () => {
 
 		vi.useFakeTimers();
 		const stop = stops[0]!;
-		stop(); //stop is idempotent, and stops already holds it for cleanup
+		stop(); // stop is idempotent, and stops already holds it for cleanup
 		ws.onclose!();
 
 		vi.advanceTimersByTime(5000);
-		expect(FakeWebSocket.instances).toHaveLength(1); //no retry happened
+		expect(FakeWebSocket.instances).toHaveLength(1); // no retry happened
 		expect(storeValue().connected).toBe(false);
 	});
 
 	it("calibrate() sends a calibrate message only while the socket is open", () => {
 		const ws = connect();
-		calibrate(); //still CONNECTING: nothing is sent
+		calibrate(); // still CONNECTING: nothing is sent
 		expect(ws.sent).toEqual([]);
 
 		ws.readyState = FakeWebSocket.OPEN;
 		calibrate();
 		expect(ws.sent).toEqual([JSON.stringify({ type: "calibrate" })]);
 
-		ws.readyState = 0; //closed again
+		ws.readyState = 0; // closed again
 		calibrate();
 		expect(ws.sent).toHaveLength(1);
 	});
