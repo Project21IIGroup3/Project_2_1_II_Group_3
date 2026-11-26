@@ -2,34 +2,45 @@ py := `[ -x .venv/bin/python ] && echo "$(pwd)/.venv/bin/python" || echo python3
 #ruff from the venv when it exists, else from PATH
 ruff := `[ -x .venv/bin/ruff ] && echo "$(pwd)/.venv/bin/ruff" || echo ruff`
 
-#run every test suite
+# run every test suite
 default: test
 test: py-test gui-test rust-test
 
 check: py-lint rust-fmt rust-clippy gui-check test
 
+# run the desktop app: sets up the venv, GUI deps and dist stub when missing, then starts the window (synthetic sweep, no camera needed)
+run: py-ensure gui-install rust-stub
+    cd GUI && pnpm tauri
+
 py-setup:
+    rm -rf .venv
     python3 -m venv .venv
     .venv/bin/pip install --upgrade pip
     .venv/bin/pip install -r FaceTracking/requirements.txt ruff
 
+# ensure the venv and pinned deps exist, only installing when missing; recreates a broken venv (e.g. after a python upgrade)
+py-ensure:
+    @.venv/bin/python -c "" 2>/dev/null || (rm -rf .venv && python3 -m venv .venv)
+    @.venv/bin/python -c "import importlib.util, sys; sys.exit(0 if all(importlib.util.find_spec(p) for p in ('mediapipe','cv2','websockets')) else 1)" || .venv/bin/pip install -r FaceTracking/requirements.txt
+    @[ -x .venv/bin/ruff ] || .venv/bin/pip install ruff
+
 py-deps:
-    {{py}} -m pip install -r FaceTracking/requirements.txt
+    {{ py }} -m pip install -r FaceTracking/requirements.txt
 
 py-test:
-    {{py}} -m unittest discover -s FaceTracking/tests -t FaceTracking -p "test_*.py" -v
+    {{ py }} -m unittest discover -s FaceTracking/tests -t FaceTracking -p "test_*.py" -v
 
 py-lint:
-    {{ruff}} check FaceTracking/
+    {{ ruff }} check FaceTracking/
 
 py-lint-fix:
-    {{ruff}} check --fix FaceTracking/
+    {{ ruff }} check --fix FaceTracking/
 
 bridge:
-    cd FaceTracking && {{py}} bridge.py
+    cd FaceTracking && {{ py }} bridge.py
 
 bridge-camera:
-    cd FaceTracking && {{py}} bridge.py --camera
+    cd FaceTracking && {{ py }} bridge.py --camera
 
 #collect:
 #    cd FaceTracking && timeout 30s {{py}} bridge.py --camera || true
@@ -52,9 +63,10 @@ gui-check:
 gui-tauri:
     cd GUI && pnpm tauri
 
+# only create the stub when nothing is there, so a real gui-build output is kept
 rust-stub:
     mkdir -p GUI/build
-    printf '<!doctype html><html><body></body></html>\n' > GUI/build/index.html
+    @[ -f GUI/build/index.html ] || printf '<!doctype html><html><body></body></html>\n' > GUI/build/index.html
 
 rust-test: rust-stub
     cd GUI/src-tauri && cargo test
