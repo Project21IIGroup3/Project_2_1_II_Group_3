@@ -16,16 +16,17 @@
 	//Settings come from the overlay sliders (passed in by +page.svelte).
 	let { settings = { intensity: 0.5, depth: 60, smoothing: 0.5 } }: { settings?: ParallaxSettings } = $props();
 
-	const MODEL_PATH = "/models/porject_test.glb"; //must match the file name in static/models exactly
+	const MODEL_PATH = "/models/CS2.1_KitchenScene.glb"; //must match the file name in static/models exactly
 
-	// Units are metres. The forest is ~9.5 model units across with ~2 unit trees,
-	// so x6 gives a ~57 m forest with ~12 m trees.
-	const MODEL_SCALE = 6;
-	// Where the viewer stands, in model units (before scaling): ground there is
-	// y = 0.15, so 0.42 puts the eye 1.6 m up, looking towards the rat at the origin.
+	// Units are metres. The kitchen was modelled at real size in Blender
+	// (~6 x 4.6 m room, floor at y = 0, ceiling ~2.75 m), so no scaling needed.
+	const MODEL_SCALE = 1;
+	// Where the viewer stands, in model units (before scaling): eye 1.6 m above
+	// the floor, in the open gap near the front of the room, looking in (-z).
 	// A Blender empty named "Spawn" overrides this.
-	const SPAWN = new THREE.Vector3(0, 0.42, 4);
-	const SPAWN_YAW = 0; //radians, turns the view around the spawn point
+	const SPAWN = new THREE.Vector3(0.12, 1.5, 4);
+	const SPAWN_YAW_DEG = 0; //degrees, turns the view around the spawn point (positive = look right)
+	const SPAWN_PITCH_DEG = 10; //degrees, tilts the view up/down (positive = look down)
 
 	let container: HTMLDivElement;
 
@@ -67,7 +68,8 @@
 					? marker.getWorldPosition(new THREE.Vector3())
 					: model.localToWorld(SPAWN.clone());
 				world.position.copy(spawn).negate();
-				pivot.rotation.y = SPAWN_YAW;
+				pivot.rotation.y = THREE.MathUtils.degToRad(SPAWN_YAW_DEG);
+				pivot.rotation.x = THREE.MathUtils.degToRad(SPAWN_PITCH_DEG); //applied after the yaw, so it tilts around your own left-right axis
 			},
 			undefined,
 			(err) => console.error(`Could not load ${MODEL_PATH}`, err)
