@@ -1,0 +1,72 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{float}
+
+\title{Assignment 3 - Design}
+\author{Group 3 - Project 2.1\\[0.5mm]
+Maksymilian Zalewski (6444754), Justin Abel (6434415)\\ Rotem Aharoni (6442833), Ginguta Tudor Dan (6442826)\\ Federico D'Agata (6445526), Sotiris Andronikos Mitsopoulos (6344396)}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Assignment contributions}
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|l|c|p{7cm}|}
+        \hline
+        \textbf{Name} & \textbf{Student ID} & \textbf{Contribution} \\
+        \hline
+        Maksymilian Zalewski & 6444754 & Introduction to the project (100\%)\\
+        \hline
+        Justin Abel & 6434415 & \\
+        \hline
+        Rotem Aharoni & 6442833 &  \\
+        \hline
+        Ginguta Tudor Dan & 6442826 & \\
+        \hline
+        Federico D'Agata & 6445526 & \\
+        \hline
+        Sotiris Andronikos Mitsopoulos & 6344396 &  \\
+        \hline
+    \end{tabular}
+    \caption{Group Members and Their Contributions}
+    \label{tab:contributions}
+\end{table}
+\section{Introduction of the project}
+Our project is centered around developing and evaluating a human-computer interface that updates in real-time.\\
+To accomplish this task, we have to develop an extensive application, that generates a scene that uses parallax effect. Parallax effect is what makes generation of 3D scene on a 2D space possible. In order to succeed in application development, we have to focus on:
+    \begin{itemize}
+        \item face and eye detection for ability to change view inside our application for 3D illusion in 2D space
+        \item 2D view generation, so user can see how its movements change how application interface looks
+        \item bridging architecture, so face/eye detection and 2D view generation can cooperate
+    \end{itemize}
+On top of that, we have to evaluate performance of our application and conduct user study based on user's experience on our application.
+
+\section{Unit testing (1-1.5 page per method)} 
+Focus on a file in your project code with at least 3 "non-trivial" methods (i.e., with at least two parameters, and at least some conditional and iterations). Attach the source code to the submission. For each of the 3 methods, provide a description of its behavior, then define a suite of unit tests. It is not necessary to define the testing code, it is enough to share a table, for each method, as follows:
+\begin{table}[H]
+    \centering
+    \label{tab:test_cases}
+    \begin{tabular}{|c|c|c|c|c|}
+        \hline
+        Input Parameter 1 & Input Parameter 2 & $\cdots$ & Input Parameter N & Expected Output \\
+        \hline
+        $value_{1,1}$ & $value_{1,2}$ & $\cdots$ & $value_{1,N}$ & output/error/exception \\
+        \hline
+        $\vdots$ & $\vdots$ & $\ddots$ & $\vdots$ & $\vdots$ \\
+        \hline
+        $value_{M,1}$ & $value_{M,2}$ & $\cdots$ & $value_{M,N}$ & output/error/exception \\
+        \hline
+    \end{tabular}
+\end{table}
+Each row should contain a set of input parameters and the expected result for the method. Make sure you use the strategies presented in the lectures for defining an adequate number of test cases.
+\section{Integration testing (1.5 page)} 
+Copy the architectural diagram from assignment 3. Define a strategy for integration testing of your code, specifying:
+\begin{itemize}
+    \item The strategy used.
+    \item The motivation for its use, main advantages and disadvantages connected to your architecture.
+    \item Specify what components will need to be stubbed out to perform a specific integration test.
+\end{itemize}
+\end{document}
