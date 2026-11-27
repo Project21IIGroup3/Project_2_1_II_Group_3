@@ -1,0 +1,426 @@
+\documentclass{article}
+\usepackage[a4paper]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{tikz}
+\usepackage{enumitem}
+\usepackage{array}
+\usepackage{tabularx}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, fit}
+
+\newcommand{\actor}[3]{% name, position, label
+  \begin{scope}[shift={#2}]
+    \draw (0,0.55) circle (0.18);
+    \draw (0,0.37) -- (0,-0.1);
+    \draw (-0.3,0.2) -- (0.3,0.2);
+    \draw (0,-0.1) -- (-0.25,-0.5);
+    \draw (0,-0.1) -- (0.25,-0.5);
+    \node[below, align=center, font=\small] at (0,-0.5) {#3};
+    \coordinate (#1) at (0,0.1);
+  \end{scope}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries Assignment 2 - Requirement Analysis}\\[2pt]
+  {\large Group 3 - Project 2.1}\\[4pt]
+  {\small Maksymilian Zalewski (6444754), Justin Abel (6434415), Rotem Aharoni (6442833),\\ Ginguta Tudor Dan (6442826), Federico D'Agata (6445526), Sotiris Andronikos Mitsopoulos (6344396)}\\[3pt]
+  {\small \today}
+\end{center}
+
+\vspace{-2mm}
+
+\section{Assignment contributions}
+
+\begin{table}[h]
+    \centering
+    \small
+    \renewcommand{\arraystretch}{1.1}
+    \begin{tabular}{|l|c|p{6.9cm}|}
+        \hline
+        \textbf{Name} & \textbf{Student ID} & \textbf{Contribution} \\
+        \hline
+        Maksymilian Zalewski & 6444754 & Introduction to the project (100\%), Non-functional Requirements (100\%)\\
+        \hline
+        Justin Abel & 6434415 & Use Case Diagram (100\%)\\
+        \hline
+        Rotem Aharoni & 6442833 & Use Case Definition (100\%)\\
+        \hline
+        Ginguta Tudor Dan & 6442826 & Sequence Diagram (100\%)\\
+        \hline
+        Federico D'Agata & 6445526 & Functional Requirements, Assumptions and Constraints (100\%)\\
+        \hline
+        Sotiris Andronikos Mitsopoulos & 6344396 & Document integration, formatting and final review (100\%)\\
+        \hline
+    \end{tabular}
+    \caption{Group Members and Their Contributions}
+    \label{tab:contributions}
+\end{table}
+
+\section{Introduction of the project}
+Our project is centered around developing and evaluating a human-computer interface that updates in real-time.\\
+To accomplish this task, we have to develop an extensive application, that generates a scene that uses parallax effect. Parallax effect is what makes generation of 3D scene on a 2D space possible. In order to succeed in application development, we have to focus on:
+\begin{itemize}[topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item face and eye detection for ability to change view inside our application for 3D illusion in 2D space
+    \item 2D view generation, so user can see how its movements change how application interface looks
+    \item bridging architecture, so face/eye detection and 2D view generation can cooperate
+\end{itemize}
+On top of that, we have to evaluate the performance of our application and conduct a user study based on users' experience with our application.
+
+\section{Use Case Diagram}
+
+Diagram shows the actors and functional requirements of the system. The \emph{User} interacts with the parallax application, the \emph{Researcher} conducts the performance evaluation and the user study, and the \emph{Webcam} is an external device that provides the video input.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[scale=0.85, transform shape,
+  uc/.style={ellipse, draw, minimum width=3.6cm, minimum height=0.85cm, align=center, font=\small, inner sep=1pt},
+  every path/.style={thin}]
+
+  % system boundary
+  \draw[rounded corners] (-2.2,-5.9) rectangle (7.2,2.9);
+  \node[font=\bfseries\small] at (2.5,2.6) {Head-Tracked Parallax System};
+
+  % use cases (User side)
+  \node[uc] (start)  at (0,1.9)  {Start application};
+  \node[uc] (calib)  at (0,0.8)  {Calibrate head tracking};
+  \node[uc] (view)   at (0,-0.3) {View parallax scene};
+  \node[uc] (switch) at (0,-1.4) {Switch scene};
+  \node[uc] (set)    at (0,-2.5) {Adjust settings};
+  \node[uc] (pause)  at (0,-3.6) {Pause / resume tracking};
+  \node[uc] (quest)  at (0,-4.7) {Complete questionnaire};
+
+  % use cases (Researcher side)
+  \node[uc] (track)  at (5,1.2)  {Track head position};
+  \node[uc] (study)  at (5,-1.5) {Conduct user study\\ session};
+  \node[uc] (metric) at (5,-3.0) {Record performance\\ metrics};
+  \node[uc] (export) at (5,-4.5) {Export results};
+
+  % actors
+  \actor{user}{(-3.6,-1.5)}{User}
+  \actor{res}{(8.7,-3.0)}{Researcher}
+  \actor{cam}{(8.7,1.2)}{$\ll$device$\gg$\\Webcam}
+
+  % associations
+  \foreach \u in {start,calib,view,switch,set,pause,quest}
+    \draw (user) -- (\u.west);
+  \foreach \u in {study,metric,export}
+    \draw (res) -- (\u.east);
+  \draw (cam) -- (track.east);
+
+  % include relations
+  \draw[-{Stealth}, dashed] (calib.east) -- node[above, sloped, font=\scriptsize] {$\ll$include$\gg$} (track.west);
+  \draw[-{Stealth}, dashed] (view.east) -- node[below, sloped, font=\scriptsize] {$\ll$include$\gg$} (track.south west);
+  \draw[-{Stealth}, dashed] (study.south) -- node[right, font=\scriptsize] {$\ll$include$\gg$} (metric.north);
+\end{tikzpicture}
+\label{fig:usecase}
+\end{figure}
+
+\section{Non-functional Requirements}
+\begin{itemize}[nosep]
+    \item our application must start running in less than 5 seconds
+    \item time difference between head movement and on-screen changes must stay very low to avoid destroying illusion of parallax effect
+    \item our face tracking module should work in various lighting environments
+    \item our application should be easy to setup for every user, regardless of their technological skills
+    \item our application should work on a normal webcam and shouldn't require any specialized equipment
+    \item user must be able to use our application for 10 minutes or more without getting motion sickness
+    \item face tracking should work in every distance between 5 and 50 centimeters
+\end{itemize}
+
+\section{Use Case Definition}
+The three use cases below cover the core of the application (Calibrate head tracking and View parallax scene) and its evaluation (Conduct user study session). Each scenario uses a user story.
+
+\subsection*{Use Case 1: Calibrate head tracking}
+
+\vspace{-5pt}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|X|}
+\hline
+\textbf{Use Case} & Calibrate head tracking \\
+\hline
+\textbf{Primary Actor} & User \\
+\hline
+\textbf{Goal in Context} & The user wants the system to calibrate and learn their neutral head position and distance from the screen, so that the parallax effect lines up and works as it is supposed to. \\
+\hline
+\textbf{Preconditions} & The application is running, a webcam is connected, and the user has allowed the application to use it. \\
+\hline
+\textbf{Trigger} & The user starts the application or clicks on ``Calibrate'' in the menu. \\
+\hline
+\textbf{Scenario} &
+User story: ``As a user, I want to calibrate the head tracking because I want the 3D illusion to work and match my real position in front of the screen.''\par\smallskip
+\begin{minipage}[t]{\linewidth}
+\begin{enumerate}[leftmargin=*, nosep, topsep=1pt, itemsep=1pt, parsep=0pt]
+    \item The user clicks ``Calibrate''.
+    \item The system turns on the webcam feed and shows instructions.
+    \item The system asks the user to look at the centre of the screen.
+    \item The system will detect the user's face and eyes.
+    \item The system stores this position as the "neutral" (also known as the centre) position.
+    \item The system asks the user to move their head slightly left, right, up, and down.
+    \item The system confirms that tracking follows the movement and shows ``Calibration complete''.
+    \item The user is taken to the parallax scene and can experience the illusion.
+\end{enumerate}
+\end{minipage} \\
+\hline
+\textbf{Exceptions} &
+\begin{minipage}[t]{\linewidth}
+\begin{itemize}[leftmargin=*, nosep, topsep=1pt, itemsep=1pt, parsep=0pt]
+    \item No webcam found or access denied: the system shows an error message, the user either connects a webcam or grants permission, and then retries.
+    \item No face detected: the system asks the user to move into the camera view.
+    \item Lighting too poor: the system warns the user and suggests turning on a light or facing a light source.
+    \item User too close or too far (outside 5--50\,cm): the system asks the user to adjust their position from the camera.
+\end{itemize}
+\end{minipage} \\
+\hline
+\end{tabularx}
+\caption{Use case: Calibrate head tracking}
+\end{table}
+
+\vspace{-8pt}
+
+\subsection*{Use Case 2: View parallax scene}
+
+\vspace{-5pt}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{0.95}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.8cm}|X|}
+\hline
+\textbf{Use Case} & View parallax scene \\
+\hline
+\textbf{Primary Actor} & User \\
+\hline
+\textbf{Goal in Context} & The user wants to see a scene on a normal 2D screen that looks 3D, with the view changing as they move their head as it would in real life. \\
+\hline
+\textbf{Preconditions} & The application is running, the webcam is working, and head tracking has been calibrated. \\
+\hline
+\textbf{Trigger} & Calibration finishes, or the user selects a scene from the menu. \\
+\hline
+\textbf{Scenario} &
+User story: ``As a user, I want to look around the scene by moving my head because I want to experience depth on a flat screen.''\par\smallskip
+\begin{minipage}[t]{\linewidth}
+\begin{enumerate}[leftmargin=*, nosep, topsep=1pt, itemsep=1pt, parsep=0pt]
+    \item The system shows the selected scene from the user's current point of view.
+    \item The user moves their head.
+    \item The system tracks the head position.
+    \item The system updates the view of the scene to match the new position, so the closer objects shift more than distant ones.
+    \item Steps 2--4 repeat continuously while the user is looking and experiencing the scene.
+    \item The user switches scene, pauses tracking, passes the levels, or exits the application.
+\end{enumerate}
+\end{minipage} \\
+\hline
+\textbf{Exceptions} &
+\begin{minipage}[t]{\linewidth}
+\begin{itemize}[leftmargin=*, nosep, topsep=1pt, itemsep=1pt, parsep=0pt]
+    \item Face lost: the system freezes the view at the last known position and waits until the face is found again.
+    \item Several faces detected: the system will keep on following the face closest to the screen.
+    \item Tracking becomes inaccurate (e.g.\ the user moved their chair): the user recalibrates from the menu.
+    \item Webcam disconnected: the system pauses the scene and asks the user to reconnect the webcam.
+\end{itemize}
+\end{minipage} \\
+\hline
+\end{tabularx}
+\caption{Use case: View parallax scene}
+\end{table}
+
+%test zone 
+
+\subsection*{Use Case 3: Conduct user study}
+
+\vspace{0pt}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.1}
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|X|}
+\hline
+\textbf{Use Case} & Conduct user study session \\
+\hline
+\textbf{Primary Actor} & Researcher \\
+\hline
+\textbf{Secondary Actor} & User (study participants) \\
+\hline
+\textbf{Goal in Context} & The researcher wants to run a structured test session with participants in order to collect both performance data and the participants' opinions of the experience. \\
+\hline
+\textbf{Preconditions} & The application works on the test computer, the participant has given consent, and the questionnaire is ready. \\
+\hline
+\textbf{Trigger} & The researcher decides to improve by sending the questionnaire and having a participant enter a participant ID. \\
+\hline
+\textbf{Scenario} &
+User story: ``As a researcher, I want to run a test session with a participant because I need data to evaluate how well the parallax effect works and how users experience it.''\par\smallskip
+\begin{minipage}[t]{\linewidth}
+\begin{enumerate}[leftmargin=*, nosep, topsep=2pt, itemsep=2pt, parsep=0pt]
+    \item The researcher starts a new session and enters an anonymous participant ID.
+    \item The researcher explains the task and has the participant sit in front of the webcam.
+    \item The participant then calibrates the head tracking.
+    \item The system starts recording performance metrics (e.g.\ frame rate, tracking delay, tracking loss).
+    \item The participant uses the program for a set amount of time.
+    \item The researcher ends the session and the system stops recording.
+    \item The participant then completes the questionnaire.
+    \item The system saves the metrics and questionnaire answers under the participant ID.
+\end{enumerate}
+\end{minipage} \\
+\hline
+\textbf{Exceptions} &
+\begin{minipage}[t]{\linewidth}
+\begin{itemize}[leftmargin=*, nosep, topsep=2pt, itemsep=2pt, parsep=0pt]
+    \item Participant feels motion sickness or discomfort: the researcher stops the session at once and marks the data as incomplete.
+    \item Participant withdraws consent: the researcher ends the session and deletes the participant's data.
+    \item Application crashes or tracking fails: the researcher restarts the application and repeats or invalidates the session.
+    \item Data cannot be saved: the researcher exports the results manually before closing.
+\end{itemize}
+\end{minipage} \\
+\hline
+\end{tabularx}
+\caption{Use case: Conduct user study session}
+\end{table}
+
+\vspace{0pt}
+
+\section{Functional Requirements, Assumptions and Constraints}
+
+\vspace{-4pt}
+\subsection*{Functional Requirements}
+
+\vspace{1pt}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.25}
+\setlength{\tabcolsep}{6pt}
+\begin{tabularx}{\textwidth}{|>{\centering\arraybackslash}p{1.1cm}|X|}
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+FR1 & Detect the user's face and eyes from the webcam in real time \\
+\hline
+FR2 & Store the user's neutral head position during calibration to detect head tilts \\
+\hline
+FR3 & Update the scene viewpoint not from the screen's coordinates but from the user's eye coordinates to ensure true parallax is being used \\
+\hline
+FR4 & Let the user switch scenes to go between levels, adjust settings of the parallax (such as intensity and depth) and pause / resume the effect \\
+\hline
+FR5 & Fallback for when the face is lost / not in frame such that the scene pauses and so does the effect \\
+\hline
+FR6 & Record performance metrics (tracking delay, tracking loss, frame rate) per participant \\
+\hline
+FR7 & Collect data such as time taken per level, generate a heatmap of where people look per level \\
+\hline
+\end{tabularx}
+\caption{Functional requirements}
+\end{table}
+
+% end test zone
+
+
+\subsection*{Assumptions}
+\begin{itemize}[topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item A single user sits roughly centered in front of the screen
+    \item The user's device has a working standard webcam (built-in or USB, ~720p/30 fps)
+    \item The webcam is mounted at the top of the screen (this matters for the parallax adjustment calculations to make it relative to the user's eyes)
+\end{itemize}
+
+\subsection*{Constraints}
+\begin{itemize}[topsep=2pt, itemsep=1pt, parsep=0pt]
+    \item No specialized hardware (depth cameras, eye trackers), so depth has to be estimated from a single 2D image
+    \item Study data has to be user approved and anonymized
+\end{itemize}
+
+
+\section{Sequence Diagram}
+This sequence diagram shows our third use case ``Conduct user study''.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\textwidth]{SequenceD.jpeg}
+\caption{Sequence diagram for the ``Conduct user study session'' use case}
+\label{fig:sequence}
+\end{figure}
+
+\end{document}
+
+
+\subsection*{Use Case 3: Conduct user study}
+\begin{table}[H]
+\centering
+\footnotesize
+\renewcommand{\arraystretch}{1.0}
+\begin{tabularx}{\textwidth}{|>{\raggedright\arraybackslash}p{2.9cm}|X|}
+\hline
+\textbf{Use Case} & Conduct user study session \\
+\hline
+\textbf{Primary Actor} & Researcher \\
+\hline
+\textbf{Secondary Actor} & User (study participants) \\
+\hline
+\textbf{Goal in Context} & The researcher wants to run a structured test session with participants in order to collect both performance data and the participants' opinions of the experience. \\
+\hline
+\textbf{Preconditions} & The application works on the test computer, the participant has given consent, and the questionnaire is ready. \\
+\hline
+\textbf{Trigger} & The researcher decides to improve by sending the questionnaire and having a participant enter a participant ID. \\
+\hline
+\textbf{Scenario} &
+User story: ``As a researcher, I want to run a test session with a participant because I need data to evaluate how well the parallax effect works and how users experience it.''\par\smallskip
+\begin{minipage}[t]{\linewidth}
+\begin{enumerate}[leftmargin=*, nosep]
+    \item The researcher starts a new session and enters an anonymous participant ID.
+    \item The researcher explains the task and has the participant sit in front of the webcam.
+    \item The participant then calibrates the head tracking.
+    \item The system starts recording performance metrics (e.g.\ frame rate, tracking delay, tracking loss).
+    \item The participant uses the program for a set amount of time.
+    \item The researcher ends the session and the system stops recording.
+    \item The participant then completes the questionnaire.
+    \item The system saves the metrics and questionnaire answers under the participant ID.
+\end{enumerate}
+\vspace{3pt}
+\end{minipage} \\
+\hline
+\textbf{Exceptions} &
+\begin{minipage}[t]{\linewidth}
+\begin{itemize}[leftmargin=*, nosep]
+    \item Participant feels motion sickness or discomfort: the researcher stops the session at once and marks the data as incomplete.
+    \item Participant withdraws consent: the researcher ends the session and deletes the participant's data.
+    \item Application crashes or tracking fails: the researcher restarts the application and repeats or invalidates the session.
+    \item Data cannot be saved: the researcher exports the results manually before closing.
+\end{itemize}
+\vspace{3pt}
+\end{minipage} \\
+\hline
+\end{tabularx}
+\caption{Use case: Conduct user study session}
+\end{table}
+
+\section{Functional Requirements, Assumptions and Constraints}
+
+\subsection*{Functional Requirements}
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{1.4}
+\begin{tabularx}{\textwidth}{|l|X|}
+\hline
+\textbf{ID} & \textbf{Requirement} \\
+\hline
+FR1 & Detect the user's face and eyes from the webcam in real time \\
+\hline
+FR2 & Store the user's neutral head position during calibration to detect head tilts \\
+\hline
+FR3 & Update the scene viewpoint not from the screen's coordinates but from the user's eye coordinates to ensure true parallax is being used \\
+\hline
+FR4 & Let the user switch scenes to go between levels, adjust settings of the parallax (such as intensity and depth) and pause / resume the effect \\
+\hline
+FR5 & Fallback for when the face is lost / not in frame such that the scene pauses and so does the effect \\
+\hline
+FR6 & Record performance metrics (tracking delay, tracking loss, frame rate) per participant \\
+\hline
+FR7 & Collect data such as time taken per level, generate a heatmap of where people look per level\\
+\hline
+\end{tabularx}
+\caption{Functional requirements}
+\end{table}

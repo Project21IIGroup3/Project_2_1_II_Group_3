@@ -1,0 +1,48 @@
+\documentclass{article}
+\usepackage{csquotes}
+
+\title{Assignment 1 - Lifecycles}
+\author{Group 3 - Project 2.1\\[0.5mm]
+Maksymilian Zalewski (6444754), Justin Abel (6434415)\\ Rotem Aharoni (6442833), Ginguta Tudor Dan (6442826)\\ Federico D'Agata (6445526), Sotiris Andronikos Mitsopoulos (6344396)}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+\section{Introduction of the project}
+Our project is centered around developing and evaluating a human-computer interface that updates in real-time.\\
+To accomplish this task, we have to develop an extensive application, that generates a scene that uses parallax effect. Parallax effect is what makes generation of 3D scene on a 2D space possible. In order to succeed in application development, we have to focus on:
+    \begin{itemize}
+        \item face and eye detection for ability to change view inside our application for 3D illusion in 2D space
+        \item 2D view generation, so user can see how its movements change how application interface looks
+        \item bridging architecture, so face/eye detection and 2D view generation can cooperate
+    \end{itemize}
+On top of that, we have to evaluate performance of our application and conduct user study based on user's experience on our application.
+\section{Waterfall}
+Waterfall is a very old and rigid style of software development that isn't that common these days. While at the time, Waterfall was extremely useful as it was one of the first SDLC methodology, within our project, it has both benefits and drawbacks when it comes to its implementation.
+    \subsection{Benefits}
+    Waterfall is a simple and consistent system that leaves no room for inconsistencies within the team as it lets the people working on the project to focus on product development instead of worrying about organizational problems. This would come in useful within our project as we have struggled with keeping everything on track and submitting everything on time.
+    \subsection{Drawbacks}
+    The main drawback of waterfall is its lack of flexibility, once phase is over you are not allowed to backtrack in any form. This style of organization may work in large projects but limiting ourselves in such way would lead to negative results in our situation.
+ 
+\section{Iterative Incremental Development}
+Iterative Incremental Development (IID) is an approach in which systems is built through a series of versions, where each version adds functionality to the previous one. Every version follows a small cycle of requirements, design, implementation, and testing. For IID, returning to earlier version is acceptable.
+    \subsection{Benefits}
+    Our project naturally splits into components (face and eye detection, 3D view and parallax generation, and the bridging architecture), so each component can be developed in its own sub-versions by different team members. This would result in project as a whole that grows version by version. As working version exists early, we can start measuring performance (latency, frame rate) long before the final version and apply feedback while any changes to the product are cheap and easy to fix. For example, if a detection library turns out to be too slow, replacing it is a normal step rather than a failure, and it can be done with ease compared to when everything is connected and possibly dependent. Each new version also starts with a new requirements phase, which is where we can include the feedback from the peer feedback session and the examiners. Finally, every cycle still produces documentation, which we need for the reports.
+    \subsection{Drawbacks}
+    When different product components progress at different speeds, incompatibilities can appear that need to be planned but under IID such approach may be hard to implement. In our case, eye detection and 3D view must agree on things like coordinate systems, units, timing and mismatches will only show up during integration. Repeating every phase in each version also costs more time in total, which matters when you have deadlines and little time. IID also struggles with very fast release cycles, as performance tuning often means changing a parameter and testing again several times a day. Lastly, without a clearly bounded versions, there is a risk of scope creep, since the project asks us to keep adding features in later phases.
+    
+\section{Agile}
+Agile is not as well defined as other mentioned methods of structuring a project. The core idea of Agile approach is to cut down on documentation and be able to go back and forth to project phases however you want.
+    \subsection{Benefits}
+    Agile approach doesn't have a firm structure unlike other approaches mentioned. This means that returning to previous development phases is easier and more time efficient in Agile than different approaches, especially Waterfall. Moreover, Agile approach focuses on bringing the project to work as soon as possible. This lets the developers to observe progress immediately, which might be helpful in terms of developers' motivation.
+    \subsection{Drawbacks}
+    Most serious drawback of Agile approach is the lack of documentation. Without project documentation, it may be harder to backtrack the cause of unexpected problems and find solutions. Furthermore, Agile's lack of firm structure may be not only positive but also negative. Some people that find itself in work environment that does not have strong rules and guidelines might do what they want, which may not be necessarily positive to product development. This can be avoided with a clearer hierarchy and better communication between the members.
+    
+\section{Final choice}
+After consideration, we decided to work under Agile approach, as it fits best with our team dynamic. It is not uncommon that we develop in not very tidy way, but we are all adults who can communicate clearly and work with any combination of group members to deliver results. With Agile however, we can introduce structure in a realistic way that goes beyond claiming to use a lifecycle for the sake of the project, and we can actually benefit from it, which we already do in a way:
+\begin{quote}
+    We value working together effectively over having a process pipeline or being proficient in all the tools we use, and we explain our software to other members instead of writing a document that we then refer them to.
+\end{quote}
+We believe that drawbacks of Agile are either non-problems or neutral in our case: The project is not large enough to warrant an encyclopedia for documentation, so communication and notes will suffice. The negatives of not having structure are also not new to us, and we know how to deal with them through our communication.
+\end{document}

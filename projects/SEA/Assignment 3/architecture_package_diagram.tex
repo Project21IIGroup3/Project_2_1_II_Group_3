@@ -1,0 +1,109 @@
+\documentclass[tikz,border=8pt]{standalone}
+\usepackage[T1]{fontenc}
+\usepackage{helvet}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{arrows.meta,positioning,calc,fit,backgrounds}
+
+% ---------- UML package notation ----------
+\tikzset{
+  node distance = 1.4cm,
+  pkgbody/.style = {fill=white, draw=black!70, line width=0.7pt, align=left, inner sep=6pt,
+                    font=\footnotesize, minimum width=4cm, minimum height=2.5cm,
+                    text depth=0pt},
+  pkgtab/.style  = {fill=white, draw=black!70, line width=0.7pt, inner xsep=7pt, inner ysep=3pt,
+                    font=\footnotesize\bfseries, minimum height=0.55cm},
+  wide/.style    = {minimum width=14.8cm, minimum height=1.2cm},
+  hl/.style      = {draw=blue!70!black, fill=blue!8, line width=1.3pt},
+  base/.style    = {fill=black!6},
+  dep/.style     = {dashed, line width=0.7pt, black!70, -{Straight Barb[length=2.4mm,width=2.4mm]}},
+  lbl/.style     = {font=\scriptsize, text=black!65, inner sep=2pt},
+  muted/.style   = {text=black!60},
+  % super blocks
+  superbody/.style = {draw=black!45, fill=black!4, line width=1.2pt, inner sep=10pt},
+  supertab/.style  = {draw=black!45, fill=black!14, line width=1.2pt, inner xsep=9pt,
+                      inner ysep=4pt, font=\small\bfseries, minimum height=0.7cm}
+}
+
+% \umlpackage{name}{title}{body}{style}{position}
+\newcommand{\umlpackage}[5]{%
+  \node[pkgbody, #4, #5] (#1) {#3};
+  \node[pkgtab,  #4, anchor=south west] (#1-tab) at (#1.north west) {#2};
+}
+% ports on the right-hand side of a package, clear of the name tab
+\newcommand{\topport}[1]{($(#1.north east)+(-0.8,0)$)}
+\newcommand{\botport}[1]{($(#1.south east)+(-0.8,0)$)}
+\newcommand{\use}{\guillemotleft use\guillemotright}
+\newcommand{\muted}{\color{black!60}}
+
+\begin{document}
+\begin{tikzpicture}
+
+  % Feature row
+  \umlpackage{bridge}{Bridge}
+    {\muted Collects the latest \\ \muted face and eye detection data \\
+    \muted Requests new renders\\ \muted based on changes in user's movement}
+    {}{}
+  \umlpackage{track}{Head Tracking}
+    {\muted Frames in, pose out\\ \muted Face and eye detection\\
+     \muted Pose estimation\\ \muted Noise filtering}
+    {}{left=of bridge}
+  \umlpackage{render}{Rendering}
+    {\muted Blender-based scenes\\ \muted Off-axis projection\\
+     \muted Draws one frame per tick\\ \muted Window output}
+    {}{right=of bridge}
+
+  % Wide packages above and below the row
+  % (extra vertical distance leaves room for the super block borders and tabs)
+  \umlpackage{app}{GUI}
+    {\muted Window, settings, "Where's Waldo" like game levels}
+    {}{wide, above=2.8cm of bridge}
+  \umlpackage{evalpkg}{Debug data}
+    {\muted Logs frame rate, latency and tracking error, collects data about user's ability to complete levels}
+    {}{wide, minimum width=9.4cm, minimum height=2.2cm, below=2.8cm of bridge, xshift=-2.7cm}
+  \umlpackage{db}{Database}
+    {\muted Saves all debug data\\ \muted in one place\\
+     \muted Analyzes collected\\ \muted data for better\\ \muted user experience}
+    {}{minimum width=4.4cm, minimum height=2.2cm, right=1.0cm of evalpkg}
+  %\umlpackage{commonpkg}{Common model}
+    %{\muted HeadPose, Frame and Settings types, used by every package above}
+    %{base}{wide, below=1.0cm of evalpkg}
+
+  % Dependencies between the feature packages
+  \draw[dep] (track.east) -- node[lbl, above] {\use} (bridge.west);
+  \draw[dep] (render.west) -- node[lbl, above] {\use} (bridge.east);
+
+  % Database uses Debug data
+  \draw[dep] (db.west) -- node[lbl, above] {\use} (evalpkg.east);
+
+  % Application depends on every feature package
+  \foreach \p in {track,bridge,render}{
+    \draw[dep] ([xshift=-0.8cm]\p.north east |- app.south) -- ([xshift=-0.8cm]\p.north east);
+  }
+  \path ([xshift=-0.8cm]bridge.north east |- app.south) -- ([xshift=-0.8cm]bridge.north east)
+    node[lbl, right, midway] {\use};
+
+  % Debug data depends on every feature package
+  % (Debug data is narrower now, so Rendering is reached via an elbow)
+  \coordinate (ymid) at ($(bridge.south)!0.5!(evalpkg.north)$);
+  \draw[dep] ([xshift=-0.8cm]track.south east |- evalpkg.north) -- ([xshift=-0.8cm]track.south east);
+  \draw[dep] ([xshift=0.8cm]bridge.south west |- evalpkg.north) -- ([xshift=0.8cm]bridge.south west)
+    node[lbl, right, midway] {\use};
+  \draw[dep] ([xshift=-0.8cm]bridge.south east |- evalpkg.north)
+    -- ([xshift=-0.8cm]bridge.south east |- ymid)
+    -- ([xshift=-0.8cm]render.south east |- ymid)
+    -- ([xshift=-0.8cm]render.south east);
+
+  % ---------- Super blocks (drawn behind the packages) ----------
+  \begin{scope}[on background layer]
+    \node[superbody, fit=(app)(app-tab)] (frontend) {};
+    \node[supertab, anchor=south west] at (frontend.north west) {Frontend};
+
+    \node[superbody, fit=(track)(bridge)(render)(track-tab)(bridge-tab)(render-tab)] (backend) {};
+    \node[supertab, anchor=south west] at (backend.north west) {Backend};
+
+    \node[superbody, fit=(evalpkg)(evalpkg-tab)(db)(db-tab)] (data) {};
+    \node[supertab, anchor=south west] at (data.north west) {Data};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

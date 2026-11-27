@@ -1,0 +1,300 @@
+\documentclass{article}
+\usepackage{graphicx} % Required for inserting images
+\usepackage{float}
+\usepackage{tikz}
+\usetikzlibrary{positioning, shapes.geometric, arrows.meta}
+\usetikzlibrary{positioning, shapes.geometric, shapes.multipart, arrows.meta, fit, backgrounds}
+
+\title{Assignment 3 - Design}
+\author{Group 3 - Project 2.1\\[0.5mm]
+Maksymilian Zalewski (6444754), Justin Abel (6434415)\\ Rotem Aharoni (6442833), Ginguta Tudor Dan (6442826)\\ Federico D'Agata (6445526), Sotiris Andronikos Mitsopoulos (6344396)}
+\date{\today}
+
+\begin{document}
+
+\maketitle
+
+\section{Assignment contributions}
+\begin{table}[h]
+    \centering
+    \begin{tabular}{|l|c|p{7cm}|}
+        \hline
+        \textbf{Name} & \textbf{Student ID} & \textbf{Contribution} \\
+        \hline
+        Maksymilian Zalewski & 6444754 & Introduction to the project (100\%), Architectural Design (100\%)\\
+        \hline
+        Justin Abel & 6434415 & Document checking (50\%), Final edits (50\%)\\
+        \hline
+        Rotem Aharoni & 6442833 & Detailed Design (100\%) \\
+        \hline
+        Ginguta Tudor Dan & 6442826 & Sequence Diagram (100\%)\\
+        \hline
+        Federico D'Agata & 6445526 & Document checking (50\%), Final edits (50\%)\\
+        \hline
+        Sotiris Andronikos Mitsopoulos & 6344396 & Activity Diagram (100\%) \\
+        \hline
+    \end{tabular}
+    \caption{Group Members and Their Contributions}
+    \label{tab:contributions}
+\end{table}
+\section{Introduction of the project}
+Our project is centered around developing and evaluating a human-computer interface that updates in real-time.\\
+To accomplish this task, we have to develop an extensive application, that generates a scene that uses parallax effect. Parallax effect is what makes generation of 3D scene on a 2D space possible. In order to succeed in application development, we have to focus on:
+    \begin{itemize}
+        \item face and eye detection for ability to change view inside our application for 3D illusion in 2D space
+        \item 2D view generation, so user can see how its movements change how application interface looks
+        \item bridging architecture, so face/eye detection and 2D view generation can cooperate
+    \end{itemize}
+On top of that, we have to evaluate performance of our application and conduct user study based on user's experience on our application.
+\section{Architectural Design}
+After consideration, together we decided to base our architecture on a layered pattern. This pattern suits our environment much better than other we have considered, including Model-View-Controller, and Pipe and Filter.\\
+    \begin{figure}[H]
+        \centering
+        \includegraphics[width=\textwidth]{archi_design_diagram.pdf}
+        \caption{Package diagram}
+    \end{figure}
+    \subsection{Advantages}
+    Layered architecture separates product development to smaller sub-tasks. Such task fragmentation makes development on multiple parts of product easier, as sub-tasks can be divided to small 2-3 sub-teams. While one team can usually work on one task at a time, our team can work on more than 3 tasks at a time.
+    \\Layered architecture can also give benefits to testing and bug fixing. When a bug is detected in one of layers, it is generally easier to patch it when there are less components concerned.
+    \subsection{Disadvantages}
+    Fragmentation of code development is one of effects of layered architecture. Such fragmentation may lead to inefficient development. This may happen in situations when first sub-team manages to develop one component earlier than second sub-team and first sub-team has to wait for another as further development is dependent on second sub-team's progress.
+    \\Layered architecture introduces very firm separation of components that are making final product true. This way of separating may lead to conflicts in design when product evolves and may require inter-layer components.
+    \subsection{Summary}
+    Despite its disadvantages, we consider layered architecture the most suitable choice for our project. Its separation of responsibilities enables faster development and simplifies testing, debugging, and maintenance. Although dependencies between layers may sometimes slow development and complicate future changes, if planning and constant communication between sub-teams is engaged, such problems should be little or non-existent.
+\section{Detailed Design}
+Figure~\ref{fig:class} shows the class diagram of the tracking component,
+whose behaviour is shown in the sequence and activity diagrams.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        cls/.style={draw, line width=0.6pt, rectangle split, rectangle split parts=2,
+                    rectangle split part align={center,left},
+                    inner xsep=5pt, inner ysep=3pt, fill=white, align=left},
+        box/.style={draw, line width=0.6pt, inner xsep=5pt, inner ysep=4pt,
+                    font=\small\bfseries, fill=white},
+        real/.style={dashed, line width=0.5pt, -{Triangle[open, length=2.5mm, width=2.5mm]}},
+        assoc/.style={line width=0.5pt, -{Stealth[length=2.2mm]}},
+        comp/.style={line width=0.5pt, {Diamond[length=3mm, width=2mm]}-{Stealth[length=2.2mm]}},
+        mult/.style={font=\scriptsize, inner sep=1.5pt},
+    ]
+    \newcommand{\itf}{{\scriptsize\itshape $\langle\langle$interface$\rangle\rangle$}\\}
+
+    % facade
+    \node[cls] (ts) at (0,0) {\textbf{TrackingService}
+        \nodepart{second} + processFrame(): void\\
+                          + addListener(l: PoseListener): void};
+
+    % strategy: camera source
+    \node[cls] (cam) at (-5.0,3.0) {\itf\textbf{CameraSource}
+        \nodepart{second} + readFrame(): Frame};
+    \node[box] (web) at (-6.6,5.4) {WebcamSource};
+    \node[box] (vid) at (-3.4,5.4) {VideoFileSource};
+
+    % strategy: face detector
+    \node[cls] (fd) at (2.6,3.0) {\itf\textbf{FaceDetector}
+        \nodepart{second} + detect(f: Frame): FaceRegion};
+    \node[box] (haar) at (0.8,5.4) {HaarCascadeDetector};
+    \node[box] (dnn) at (4.8,5.4) {DnnFaceDetector};
+
+    % observer
+    \node[cls] (pl) at (6.8,0) {\itf\textbf{PoseListener}
+        \nodepart{second} + onPoseUpdated(p: HeadPose): void\\
+                          + onTrackingLost(): void};
+
+    % owned helpers
+    \node[cls] (eye) at (-5.8,-3.0) {\textbf{EyeLocator}
+        \nodepart{second} + locateEyes(f, face): EyePair};
+    \node[cls] (est) at (-5.8,-5.4) {\textbf{HeadPoseEstimator}
+        \nodepart{second} + estimate(face, eyes): HeadPose};
+
+    % strategy: pose filter
+    \node[cls] (pf) at (1.6,-3.0) {\itf\textbf{PoseFilter}
+        \nodepart{second} + update(raw: HeadPose): HeadPose\\
+                          + reset(): void};
+    \node[box] (ema) at (0.2,-5.8) {ExponentialSmoothingFilter};
+    \node[box] (kal) at (4.4,-5.8) {KalmanPoseFilter};
+
+    % realizations
+    \draw[real] (web.south) -- (cam.north);
+    \draw[real] (vid.south) -- (cam.north);
+    \draw[real] (haar.south) -- (fd.north);
+    \draw[real] (dnn.south) -- (fd.north);
+    \draw[real] (ema.north) -- (pf.south);
+    \draw[real] (kal.north) -- (pf.south);
+
+    % associations
+    \draw[assoc] ([xshift=8mm]ts.north west) -- node[mult, right, pos=0.85] {1} (cam.south);
+    \draw[assoc] ([xshift=-8mm]ts.north east) -- node[mult, left, pos=0.85] {1} (fd.south);
+    \draw[assoc] (ts.east) -- node[mult, above, pos=0.85] {0..*} (pl.west);
+    \draw[assoc] ([xshift=-8mm]ts.south east) -- node[mult, right, pos=0.85] {1} (pf.north);
+    \draw[comp]  (ts.west) -| node[mult, right, pos=0.95] {1} (eye.north);
+    \draw[comp]  ([xshift=3mm]ts.south west) |- node[mult, above, pos=0.95] {1} (est.east);
+
+    % package frame + layer above
+    \begin{scope}[on background layer]
+        \node[draw, line width=0.6pt, fit=(web)(dnn)(pl)(est)(eye)(kal), inner sep=8pt] (pkg) {};
+    \end{scope}
+    \node[draw, line width=0.6pt, anchor=south west, inner sep=3pt, font=\small\bfseries]
+        at (pkg.north west) {tracking};
+    \node[cls, draw=black!50, text=black!55] (bridge) at (7.4,7.8)
+        {{\scriptsize\itshape bridging layer}\\\textbf{ParallaxBridge}
+        \nodepart{second} + onPoseUpdated(p: HeadPose): void};
+    \draw[real, draw=black!60] (bridge.south) -- (bridge.south |- pl.north);
+    \end{tikzpicture}%
+    }
+    \caption{Class diagram of the tracking component}
+    \label{fig:class}
+\end{figure}
+
+\textbf{Strategy} \texttt{CameraSource}, \texttt{FaceDetector} and
+\texttt{PoseFilter} are interfaces, so \texttt{TrackingService} never depends
+on a concrete algorithm. This lets us swap and compare detectors and filters
+in the performance evaluation without touching other classes, and
+\texttt{VideoFileSource} lets us replay recorded footage for repeatable tests
+without a webcam.\\[0.2mm]
+
+\textbf{Observer} \texttt{TrackingService} notifies registered
+\texttt{PoseListener}s of each new pose or lost tracking. The interface lives
+in the tracking package and is implemented by \texttt{ParallaxBridge}, so the
+tracking layer never depends on the layer above, as required by our layered
+architecture. Also extra listeners, such as a logger for the user study, can be
+added without changing tracking code, making it easier to implement and use.\\[0.2mm]
+
+\textbf{Facade} \texttt{TrackingService} is the only class the rest of the
+application uses. It hides the detection pipeline behind
+\texttt{processFrame()}, keeping the interface between sub-teams small and
+stable. \texttt{EyeLocator} and \texttt{HeadPoseEstimator} have only one
+implementation each, so they are owned directly by the service rather than
+hidden behind interfaces.
+\section{Sequence Diagram}
+Figure~\ref{fig:sequence} details the core functionality of the tracking
+component: converting a single camera frame into a head-pose update that is
+delivered to the bridging layer. This operation is executed once per frame
+and therefore determines the responsiveness of the parallax effect.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\textwidth]{sequence_diagram.png}
+    \caption{Sequence diagram: processing one camera frame into a head-pose update}
+    \label{fig:sequence}
+\end{figure}
+
+The interaction is initiated by the application's main loop, which calls
+\texttt{processFrame()} on the \texttt{TrackingService}. The service first
+retrieves a frame from the active \texttt{CameraSource} (here a
+\texttt{WebcamSource}) and passes it to the configured \texttt{FaceDetector}.
+Because the detector is accessed through an interface, the concrete detection
+algorithm can be replaced without changing this sequence.
+
+If a face is detected, the \texttt{EyeLocator} determines the eye positions
+within the face region, and the \texttt{HeadPoseEstimator} converts the face
+and eye positions into a raw \texttt{HeadPose}. This raw estimate is passed
+through the \texttt{PoseFilter}, which smooths frame-to-frame jitter that would
+otherwise cause the rendered scene to shake. The service then notifies every
+registered \texttt{PoseListener} through \texttt{onPoseUpdated()}.
+
+If no face is detected, the filter is reset so that outdated poses do not
+influence later estimates, and the listeners are informed through
+\texttt{onTrackingLost()}. The rendering side can then respond appropriately,
+for example by holding the last valid viewpoint.
+
+The bridging layer belongs to a different package and is therefore shown
+generically as a \texttt{PoseListener}. Its internal handling of the pose
+is outside the scope of this diagram. Because the tracking component interacts
+only with this interface, it never depends on the layers above it, which
+respects the layered architecture described in Section~3.
+
+\section{Activity Diagram}
+
+Figure~\ref{fig:activity} shows the activity diagram for the same
+functionality as the sequence diagram: processing one camera frame into a
+head-pose update. Unlike the sequence diagram, it names no classes or
+methods, only the steps that are taken and their order.
+
+\begin{figure}[H]
+    \centering
+    \resizebox{\textwidth}{!}{%
+    \begin{tikzpicture}[
+        font=\small,
+        >={Stealth[length=2.5mm]},
+        act/.style={draw, line width=0.6pt, rounded corners=2pt, align=center,
+                    inner xsep=7pt, inner ysep=4pt},
+        dec/.style={draw, line width=0.6pt, diamond, aspect=2.0, align=center,
+                    inner sep=1pt, minimum width=28mm},
+        mrg/.style={diamond, fill, minimum width=9mm, minimum height=4mm, inner sep=0pt},
+        ini/.style={circle, fill, minimum size=1.8mm, inner sep=0pt},
+        fin/.style={circle, draw, line width=0.6pt, minimum size=4.5mm, inner sep=0pt},
+        lab/.style={font=\footnotesize\itshape, inner sep=1pt},
+    ]
+
+    % initial node
+    \node[ini] (init) {};
+
+    % main spine
+    \node[act, below=4mm of init] (capture) {Capture a camera frame};
+
+    \node[act, below=4mm of capture] (detect) {Detect a face in the frame};
+
+    \node[dec, below=5mm of detect] (found) {Face\\found?};
+
+    % branch: no face detected (left column)
+    \node[act, below=5mm of found, xshift=-42mm] (discard) {Discard outdated\\pose estimates};
+    \node[act, below=4mm of discard] (signal) {Signal that\\tracking is lost};
+
+    % branch: face detected (right, 2x2 block)
+    \node[act, below=5mm of found, xshift=22mm] (eyes) {Locate the eyes\\within the face};
+    \node[act, right=6mm of eyes] (pose) {Estimate head pose\\from face and eyes};
+    \node[act, below=4mm of eyes] (smooth) {Smooth the pose\\to remove jitter};
+    \node[act, right=6mm of smooth] (publish) {Publish the\\head-pose update};
+
+    % merge node (back on the main spine, aligned with the decision above)
+    \node[mrg] (merge) at ([yshift=-12mm] found |- publish.south) {};
+
+    % termination decision and final node
+    \node[dec, below=5mm of merge] (run) {Keep\\running?};
+
+    \node[fin, below=5mm of run] (end) {};
+
+    % edges: main spine
+    \draw[->] (init) -- (capture);
+    \draw[->] (capture) -- (detect);
+    \draw[->] (detect) -- (found);
+
+    % edges: branches
+    \draw[->] (found.west) -- node[lab, above, sloped, pos=0.4] {[no face]} (discard.north);
+    \draw[->] (found.east) -- node[lab, above, pos=0.55] {[face found]} (eyes.north);
+
+    \draw[->] (discard) -- (signal);
+    \draw[->] (eyes) -- (pose);
+    \draw[->] (pose) -- (smooth);
+    \draw[->] (smooth) -- (publish);
+
+    % edges: rejoin at the merge node
+    \draw[->] (signal) |- (merge);
+    \draw[->] (publish) |- (merge);
+
+    \draw[->] (merge) -- (run);
+
+    % edges: termination
+    \draw[->] (run.south) -- node[lab, left, pos=0.55] {[stopped]} (end);
+
+    % edge: loop back to the next frame
+    \draw[->] (run.east) -- node[lab, above, pos=0.5] {[running]} ++(66mm,0)
+          |- node[lab, above, pos=0.8] {next frame} (capture.east);
+
+    \end{tikzpicture}%
+    }
+    \caption{Activity diagram: processing one camera frame into a head-pose update}
+    \label{fig:activity}
+\end{figure}
+
+The activity begins with the capture of a camera frame, followed by face detection. A decision point then splits the flow. If a face is found, the eyes are located within the face region, the head pose is estimated from the face and eye positions, and the raw estimate is smoothed to remove jitter before being passed on to the rendering side, which moves the parallax layers accordingly.
+
+If no face is found, the outdated pose estimates are discarded, so that stale measurements cannot influence later frames, and the rendering side is informed that tracking was lost, so the scene can hold its last valid viewpoint.
+
+Both branches merge, and a second decision closes the loop: while the application keeps running, the flow returns to the first step for the next frame; when the application stops, the activity ends. Executed once per frame, it determines the latency of the parallax effect.
+
+\end{document}
