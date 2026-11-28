@@ -9,6 +9,11 @@ import { vitePreprocess } from "@sveltejs/vite-plugin-svelte";
 const config = {
 	preprocess: vitePreprocess({ script: true }),
   kit: {
+    path: {
+      base: process.env.NODE_ENV === "production" 
+        ? "/Project_2_1_II_Group_3"
+        : "",
+    }
     adapter: adapter({
       fallback: "index.html",
     }),
