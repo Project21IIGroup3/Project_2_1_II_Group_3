@@ -35,12 +35,12 @@ class Bridge:
         t = time.monotonic() - self._start
         x = 0.5 + 0.3 * math.sin(0.5 * t)
         y = 0.5 + 0.2 * math.sin(0.23 * t + 1.0)
-        return (x, y), "Test/No Camera", False
+        return (x, y), "synthetic", False
 
     def event(self):
         position, source, camera_check = self.position()
         x, y = self.mapper.normalized(position)
-        return {"x": -x, "y": -y, "t": int(time.time() * 1000), "source": source, "camera_check": camera_check}
+        return {"x": -x, "y": -y, "t": int(time.time() * 1000), "source": source, "tracking": camera_check}
 
     def calibrate(self):
         position, _, _ = self.position()

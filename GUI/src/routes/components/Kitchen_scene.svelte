@@ -3,6 +3,8 @@
 	import * as THREE from "three";
 	import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 	import type { ParallaxSettings } from "../overlay/overlay.svelte";
+	import { get } from "svelte/store";
+	import { head as headStore } from "../head";
 	import {
 		NEAR,
 		FAR,
@@ -78,16 +80,16 @@
 		//Eye position
 		//TEMPORARY: the mouse stands in for the viewer's head.
 		//When eye tracking is ready, set head.x / head.y (-1..1) from it instead.
-		const head = { x: 0, y: 0 };
+		// const head = { x: 0, y: 0 };
 		const eye = new THREE.Vector3(0, 0, settings.depth / 100);
 
-		function onMouseMove(e: MouseEvent) {
+		/* function onMouseMove(e: MouseEvent) {
 			const p = headFromMouse(e.clientX, e.clientY, window.innerWidth, window.innerHeight);
 			head.x = p.x;
 			head.y = p.y;
 		}
 		window.addEventListener("mousemove", onMouseMove);
-
+		*/ 
 		//Scroll scales the virtual window: smaller window = narrower view = zoom in
 		function onWheel(e: WheelEvent) {
 			zoom = zoomStep(zoom, e.deltaY);
@@ -114,7 +116,7 @@
 		let found = false;
 		let looking = false;
 
-		function isTarget(obj: THREE.Object3D | null): boolean {
+		function isTarget(obj: THREE.Object3D | null): boolean | undefined {
 			//Checks the scene files for the rat
 			while (obj) {
 				if (obj.name === TARGET_NAME) return true;
@@ -140,7 +142,7 @@
 
 
 		function render() {
-			const target = eyeTarget(head, settings);
+			const target = eyeTarget(get(headStore), settings);
 			const next = lerpEye({ x: eye.x, y: eye.y, z: eye.z }, target, settings.smoothing);
 			eye.set(next.x, next.y, next.z);
 
@@ -162,7 +164,7 @@
 		return () => {
 			cancelAnimationFrame(frame);
 			observer.disconnect();
-			window.removeEventListener("mousemove", onMouseMove);
+			// window.removeEventListener("mousemove", onMouseMove);
 			container.removeEventListener("wheel", onWheel);
 			renderer.dispose();
 			renderer.domElement.remove();

@@ -3,13 +3,16 @@ import threading
 import time
 from pathlib import Path
 
+from mediapipe.tasks.python import BaseOptions
+
 #Just a small setup for the face tracker, probably will have to change a lot to be able to implement it into the project
 
 MODEL_PATH = Path(__file__).resolve().with_name('blaze_face_short_range.tflite')
+DEFAULT_OUTPUT = Path(__file__).resolve().with_name('output.avi')
 K_PX = 500.0
 
 class FaceTracking:
-    def __init__(self, camera_index: int = 0, output_path: str = 'output.avi', fps: float = 20.0):
+    def __init__(self, camera_index: int = 0, output_path: str = str(DEFAULT_OUTPUT), fps: float = 20.0):
         self.camera_index = camera_index
         self.output_path = output_path
         self.fps = fps
@@ -27,11 +30,15 @@ class FaceTracking:
         with vision.FaceDetector.create_from_options(options) as detector:
             cap = cv.VideoCapture(self.camera_index)
             fourcc = cv.VideoWriter_fourcc(*'XVID')
-            out = cv.VideoWriter(self.output_path, fourcc, self.fps, (640, 480))
 
             if not cap.isOpened():
                 print("Cannot open camera")
                 sys.exit()
+
+            w = int(cap.get(cv.CAP_PROP_FRAME_WIDTH))
+            h = int(cap.get(cv.CAP_PROP_FRAME_HEIGHT))
+            out = cv.VideoWriter(self.output_path, fourcc, self.fps, (w, h))
+
 
             while cap.isOpened():
                 ret, frame = cap.read()
@@ -58,11 +65,14 @@ class FaceTracking:
         from mediapipe.tasks.python import vision
 
         options = vision.FaceDetectorOptions(
-            base_options=mp.tasks.BaseOptions(model_asset_path=str(MODEL_PATH)),
+            base_options=mp.tasks.BaseOptions(
+                model_asset_path=str(MODEL_PATH)
+            ),
             running_mode=vision.RunningMode.LIVE_STREAM,
-            result_callback=self._print_result)
+            result_callback=self._print_result
+        )
 
-        thread = threading.Thread(target=self._face_detection, args=(options,))
+        thread = threading.Thread(target=self._face_detection, args=(options,), daemon=True)
         thread.start()
         return self
 
