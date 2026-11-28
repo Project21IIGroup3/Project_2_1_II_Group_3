@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { base } from "$app/paths";
 	import { onMount } from "svelte";
 	import * as THREE from "three";
 	import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -16,7 +17,7 @@
 	//Settings come from the overlay sliders (passed in by +page.svelte).
 	let { settings = { intensity: 0.5, depth: 60, smoothing: 0.5 } }: { settings?: ParallaxSettings } = $props();
 
-	const MODEL_PATH = '${base}/models/porject_test.glb';
+	const MODEL_PATH = `${base}/models/porject_test.glb`;
 
 	// Units are metres. The forest is ~9.5 model units across with ~2 unit trees,
 	// so x6 gives a ~57 m forest with ~12 m trees.
