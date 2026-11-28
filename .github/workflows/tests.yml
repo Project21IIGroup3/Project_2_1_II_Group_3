@@ -2,6 +2,7 @@ name: Tests
 
 on:
   push:
+  pull_request:
   workflow_dispatch:
 
 jobs:
@@ -47,5 +48,45 @@ jobs:
         run: |
           export CARGO_TARGET_DIR="$HOME/.cargo-target"
           just rust-test
+
+  deploy:
+  name: Deploy_website
+  needs: tests
+  runs-on: ubuntu-latest
+
+  if: ${{ github.ref == 'refs/head/main'}}
+
+  permissions:
+    contents: read
+    pages: write
+      d-token: write
+
+  steps:
+    - name: Check out the code
+      uses: actions/checkout@v5
+
+    - name: Configure Git
+      uses: actions/setup-git@v5
+
+    - name: Install Node.js
+      uses: actions/setup-node@v5
+      with:
+        node-version: 22
+
+    - name: install dependencies add build
+      run: |
+        npm install -g pnpm 
+        pnpm install
+        pnpm build
+      working-directory: GUI
+
+    - name: Upload website
+      uses: actions/upload-pages-artifact@v3
+      with:
+        path: GUI/build
+      
+    - name: Deploy to GitHub Pages
+      uses: actions/deploy-pages@v4
+
 
       #Do Data Collection later
