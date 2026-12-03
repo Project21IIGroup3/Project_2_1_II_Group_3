@@ -1,8 +1,11 @@
 \documentclass{article}
 \usepackage{graphicx} % Required for inserting images
 \usepackage{float}
+\usepackage{array}
+\usepackage{listings}
+\usepackage{longtable}
 
-\title{Assignment 3 - Design}
+\title{Assignment 4 - Testing}
 \author{Group 3 - Project 2.1\\[0.5mm]
 Maksymilian Zalewski (6444754), Justin Abel (6434415)\\ Rotem Aharoni (6442833), Ginguta Tudor Dan (6442826)\\ Federico D'Agata (6445526), Sotiris Andronikos Mitsopoulos (6344396)}
 \date{\today}
@@ -14,21 +17,23 @@ Maksymilian Zalewski (6444754), Justin Abel (6434415)\\ Rotem Aharoni (6442833),
 \section{Assignment contributions}
 \begin{table}[h]
     \centering
-    \begin{tabular}{|l|c|p{7cm}|}
+    \small
+    \setlength{\tabcolsep}{4pt}
+    \begin{tabular}{|>{\raggedright\arraybackslash}p{4.2cm}|c|>{\raggedright\arraybackslash}p{4.8cm}|}
         \hline
         \textbf{Name} & \textbf{Student ID} & \textbf{Contribution} \\
         \hline
         Maksymilian Zalewski & 6444754 & Introduction to the project (100\%)\\
         \hline
-        Justin Abel & 6434415 & \\
+        Justin Abel & 6434415 & Document checking (50\%), Final edits (75\%)\\
         \hline
-        Rotem Aharoni & 6442833 &  \\
+        Rotem Aharoni & 6442833 &  Integration testing (75\%)\\
         \hline
-        Ginguta Tudor Dan & 6442826 & \\
+        Ginguta Tudor Dan & 6442826 & Integration testing (25\%)\\
         \hline
-        Federico D'Agata & 6445526 & \\
+        Federico D'Agata & 6445526 & Unit testing (25\%), Document checking (50\%), Final edits (25\%)\\
         \hline
-        Sotiris Andronikos Mitsopoulos & 6344396 &  \\
+        Sotiris Andronikos Mitsopoulos & 6344396 & Unit testing (75\%)\\
         \hline
     \end{tabular}
     \caption{Group Members and Their Contributions}
@@ -44,29 +49,387 @@ To accomplish this task, we have to develop an extensive application, that gener
     \end{itemize}
 On top of that, we have to evaluate performance of our application and conduct user study based on user's experience on our application.
 
-\section{Unit testing (1-1.5 page per method)} 
-Focus on a file in your project code with at least 3 "non-trivial" methods (i.e., with at least two parameters, and at least some conditional and iterations). Attach the source code to the submission. For each of the 3 methods, provide a description of its behavior, then define a suite of unit tests. It is not necessary to define the testing code, it is enough to share a table, for each method, as follows:
-\begin{table}[H]
+\section{Unit testing}
+\label{sec:unit}
+
+The file under test is \texttt{GUI/src/routes/projection.ts}, the pure-math
+module that implements the off-axis parallax projection. It was extracted from
+\texttt{blender\_scene.svelte} precisely so that the projection mathematics can
+be unit tested without a DOM or a WebGL context: every function is a pure
+function of its parameters, and the file contains no I/O, no framework code and
+no global state. For this assignment we selected the three methods that best
+match the definition of ``non-trivial'' used in the rubric: \texttt{zoomStep}
+(two parameters and two conditional clamp decisions), \texttt{eyeTarget} (two
+parameters and a conditional depth floor) and \texttt{lerpEye} (three
+parameters, called once per rendered frame, so its behaviour can only be
+verified over iterations of frames). Together the three methods cover the
+required conditional and iterative behaviour. The complete source code of the
+file is attached in Appendix~\ref{app:source}.
+
+Each suite below applies the strategies presented in the lectures.
+Equivalence partitioning (EP) covers every distinct input class exactly once;
+boundary value analysis (BVA) probes the edges of each class, including values
+immediately above and below every conditional decision; error guessing adds
+inputs that violate the documented preconditions, to verify that the methods
+stay within their contract or fail safely. Where a method is applied in a
+loop by its caller, the number of repeated calls is treated as an explicit
+test dimension, which is the iteration counterpart of the strategies above.
+All expected values are computed from the attached source. The tables follow
+the requested format: one column per input parameter and a final column with
+the expected output, error or exception.
+
+\subsection{\texttt{zoomStep}}
+
+\texttt{zoomStep(zoom, deltaY)} advances the zoom factor by exactly one
+scroll-wheel event: it takes the current zoom and the wheel delta and returns
+the new zoom. The method has a single responsibility, exponential zooming with
+hard bounds. The next zoom is computed as
+$\mathrm{next} = \mathrm{zoom} \cdot e^{-\mathrm{deltaY} \cdot 0.001}$ and is
+then clamped to the interval $[0.3, 3]$ by two nested decisions: first
+\texttt{Math.max(next, 0.3)} enforces the lower bound, then
+\texttt{Math.min(\ldots, 3)} enforces the upper bound. A positive
+\texttt{deltaY} (wheel down) zooms out and a negative one zooms in; the
+exponential form keeps the zoom speed proportional to the current zoom, so
+scrolling feels identical at every zoom level, and equal and opposite wheel
+events cancel exactly as long as the result stays inside the clamping range.
+The clamp guarantees that the renderer never receives a degenerate zoom ($0$
+or a negative value would invert or collapse the frustum) or an unbounded
+one. The method is called from the wheel handler of
+\texttt{blender\_scene.svelte}, which passes the browser's
+\texttt{WheelEvent.deltaY} unchanged, so the method must accept arbitrary
+positive and negative deltas.
+
+Because the method is a clamping function, the suite is built mainly from
+boundary value analysis around the two decision points, combined with
+equivalence partitioning on the sign of \texttt{deltaY}. The three
+\texttt{deltaY} partitions (wheel down, wheel up, no scroll) are covered by
+rows 1--3. For each clamp decision, BVA rows exercise inputs far beyond the
+bound, exactly at the bound, and just inside it (rows 4--9), so the
+\texttt{Math.max} and the \texttt{Math.min} decisions are each forced in
+isolation, including the case where a zoom at the bound moves away from it.
+Rows 10--11 use $\mathrm{deltaY} = \pm 693 \approx \pm 1000 \cdot \ln 2$, which
+makes the exponential factor exactly $0.5$ or $2$ and thereby verifies the
+exponential arithmetic itself. Row 12 is error guessing: a zoom of $0$, which
+the caller can never produce, must be recovered to the minimum $0.3$ by the
+clamp rather than escape the function.
+Table~\ref{tab:test_zoomStep} lists the suite.
+
+{
+\begin{longtable}{|c|c|p{5.2cm}|}
+        \hline
+        zoom & deltaY & Expected output \\
+        \hline
+\endhead
+        1 & 0 & $1$ --- no scroll, unchanged \\
+        \hline
+        1 & 100 & $e^{-0.1} \approx 0.9048$ --- wheel down zooms out \\
+        \hline
+        1 & $-100$ & $e^{0.1} \approx 1.1052$ --- wheel up zooms in \\
+        \hline
+        1 & $10^6$ & $0.3$ --- clamped at the lower bound \\
+        \hline
+        0.3 & 100 & $0.3$ --- exactly at the lower bound, stays \\
+        \hline
+        0.3 & $-100$ & $0.3316$ --- just inside the lower bound, can grow \\
+        \hline
+        1 & $-10^6$ & $3$ --- clamped at the upper bound \\
+        \hline
+        3 & $-100$ & $3$ --- exactly at the upper bound, stays \\
+        \hline
+        3 & 100 & $2.7145$ --- just inside the upper bound, can shrink \\
+        \hline
+        2 & 693 & $\approx 1.0$ --- factor exactly $e^{-\ln 2} = 0.5$ \\
+        \hline
+        0.5 & $-693$ & $\approx 1.0$ --- factor exactly $e^{\ln 2} = 2$ \\
+        \hline
+        0 & 0 & $0.3$ --- invalid zoom recovered by the clamp, error guessing \\
+        \hline
+\noalign{\vspace{4pt}}
+\caption{Unit tests for \texttt{zoomStep}.}\label{tab:test_zoomStep}\\
+\end{longtable}
+}
+
+\subsection{\texttt{eyeTarget}}
+
+\texttt{eyeTarget(head, settings)} turns the normalised head position into the
+3D eye position that the camera must occupy for the off-axis projection.
+\texttt{head} is a 2D vector in $[-1, 1] \times [-1, 1]$ (left/right and
+bottom/top) and \texttt{settings} is the user-configurable object
+$\{\mathrm{intensity}, \mathrm{depth}, \mathrm{smoothing}\}$ maintained by the
+settings overlay. The horizontal and vertical offsets scale the head
+coordinates by the physical head range \texttt{HEAD\_RANGE} ($0.25$ m, the
+maximum head offset at the screen edge) and by the intensity slider:
+$x = \mathrm{head}.x \cdot 0.25 \cdot \mathrm{intensity}$, and likewise for
+$y$. The eye distance from the screen is taken from the depth slider,
+converted from centimetres to metres and floored at one centimetre by the
+conditional $z = \max(\mathrm{depth}, 1) / 100$. This conditional is what
+keeps the projection well defined: without the floor, a depth of $0$ would
+put the eye exactly on the near plane and the frustum computation in
+\texttt{frustumEdges} would divide by zero. Note that \texttt{smoothing} is
+accepted but deliberately unused by this method: it is consumed by
+\texttt{lerpEye}, which is applied to the target afterwards, so the target
+itself must not depend on it.
+
+The test suite partitions the inputs into the regions defined by the head
+contract and by the two sliders. For the head, EP covers the neutral centre,
+the corners of the unit square and values outside it (rows 1--3 and 8);
+row 8 is also error guessing, because a position outside the window is not
+clamped by this method and must extrapolate linearly. For the depth slider,
+BVA covers its documented range $[30, 100]$ (rows 4--5) and the two decision
+values of the floor, $0$ and $1$ (rows 6--7), so the \texttt{Math.max}
+conditional is exercised from both sides. Rows 9--11 complete the coverage:
+intensity $0$ is an equivalence class that must disable the parallax entirely,
+and two rows with identical inputs except for \texttt{smoothing} document that
+the parameter is ignored. Table~\ref{tab:test_eyeTarget} lists the suite.
+
+{\footnotesize
+\begin{longtable}{|c|c|c|c|c|p{3.8cm}|}
+        \hline
+        head.x & head.y & intensity & depth & smoothing & Expected $(x, y, z)$ \\
+        \hline
+\endhead
+        0 & 0 & 1 & 60 & 0.5 & $(0, 0, 0.6)$ --- neutral head \\
+        \hline
+        1 & 0 & 0.5 & 60 & 0.5 & $(0.125, 0, 0.6)$ --- intensity scales the offset \\
+        \hline
+        $-1$ & 1 & 1 & 60 & 0.5 & $(-0.25, 0.25, 0.6)$ --- corner of the head square \\
+        \hline
+        0 & 0 & 1 & 30 & 0.5 & $(0, 0, 0.3)$ --- depth slider lower bound \\
+        \hline
+        0 & 0 & 1 & 100 & 0.5 & $(0, 0, 1.0)$ --- depth slider upper bound \\
+        \hline
+        1 & 0 & 1 & 0 & 0.5 & $(0.25, 0, 0.01)$ --- below the floor decision \\
+        \hline
+        1 & 0 & 1 & 1 & 0.5 & $(0.25, 0, 0.01)$ --- boundary of the floor ($\max(1,1) = 1$) \\
+        \hline
+        2 & $-0.5$ & 1 & 60 & 0.5 & $(0.5, -0.125, 0.6)$ --- head outside $[-1,1]$, extrapolates \\
+        \hline
+        1 & 1 & 0 & 60 & 0.5 & $(0, 0, 0.6)$ --- intensity $0$ disables the effect \\
+        \hline
+        1 & 0 & 1 & 60 & 0 & $(0.25, 0, 0.6)$ --- smoothing is ignored \\
+        \hline
+        1 & 0 & 1 & 60 & 1 & $(0.25, 0, 0.6)$ --- same output as the previous row \\
+        \hline
+\noalign{\vspace{4pt}}
+\caption{Unit tests for \texttt{eyeTarget}.}\label{tab:test_eyeTarget}\\
+\end{longtable}
+}
+
+\subsection{\texttt{lerpEye}}
+
+\texttt{lerpEye(eye, target, smoothing)} performs one step of exponential
+smoothing (a one-tap EMA filter) of the eye position towards a target
+position, such as the output of \texttt{eyeTarget}. The blend factor is
+$\alpha = 0.02^{\mathrm{smoothing}}$, and each component of the returned
+vector is $\mathrm{eye} + (\mathrm{target} - \mathrm{eye}) \cdot \alpha$.
+With $\mathrm{smoothing} = 0$ the factor is $1$ and the eye snaps to the
+target in a single call; with $\mathrm{smoothing} = 1$ the factor is $0.02$,
+so each call removes only $2\%$ of the remaining distance; intermediate
+values interpolate between these two regimes. The method is called exactly
+once per rendered frame from the \texttt{render()} loop of
+\texttt{blender\_scene.svelte}, so its correctness is not a property of a
+single call but of the \emph{iteration} over consecutive frames: the sequence
+must converge to the target, must approach it monotonically, and must never
+oscillate or overshoot. The smoothing value is a slider setting that the
+overlay UI bounds to $[0, 1]$; the method itself performs no clamping, since
+the factor $0.02^{s}$ is defined for every real $s$.
+
+The suite therefore treats the number of repeated calls, $N$, as an explicit
+test dimension, which is the iteration counterpart of the strategies above.
+EP covers the three smoothing regimes (snap, maximum smoothing, intermediate)
+and the two input regimes ``already at the target'' and ``offset from it''.
+The iteration rows call the method $20$, $100$ and $500$ times and check,
+respectively, convergence at an intermediate smoothing, the closed-form
+partial progress $(1 - 0.98^N)$ at maximum smoothing, and convergence within
+a tolerance of $10^{-4}$; the $100$-call row must also lie strictly between
+the start and the target, which proves monotonicity. The single-axis rows
+verify that the three components are filtered independently, and the row that
+starts above the target checks that the approach is symmetric. The last row
+is error guessing: a negative smoothing lies outside the slider bounds, turns
+the factor into $50$ and makes the method overshoot the target, confirming
+that callers must enforce the $[0, 1]$ bound.
+Table~\ref{tab:test_lerpEye} lists the suite.
+
+{\footnotesize
+\begin{longtable}{|c|c|c|c|p{4.3cm}|}
+        \hline
+        eye $(x, y, z)$ & target $(x, y, z)$ & smoothing & calls $N$ & Expected output $(x, y, z)$ \\
+        \hline
+\endhead
+        $(0,0,1)$ & $(0.1,0.2,0.6)$ & 0 & 1 & $(0.1,0.2,0.6)$ --- snaps immediately ($\alpha = 1$) \\
+        \hline
+        $(0,0,1)$ & $(0.1,0.2,0.6)$ & 1 & 1 & $(0.002,0.004,0.992)$ --- one $2\%$ step \\
+        \hline
+        $(0,0,1)$ & $(0.1,0.2,0.6)$ & 1 & 500 & $\approx(0.1,0.2,0.6)$, error $< 10^{-4}$ --- converges ($0.98^{500} \approx 4 \cdot 10^{-5}$) \\
+        \hline
+        $(0,0,0.6)$ & $(0.1,0,0.6)$ & 1 & 100 & $(0.0867,0,0.6)$ --- partial progress $0.1 \cdot (1 - 0.98^{100})$, monotone \\
+        \hline
+        $(0,0,0.6)$ & $(0.1,0,0.6)$ & 0.5 & 20 & $(0.0953,0,0.6)$ --- intermediate smoothing converges faster \\
+        \hline
+        $(0.5,0,0.6)$ & $(0.5,0,0.6)$ & 0.5 & 10 & $(0.5,0,0.6)$ --- already at target, no drift \\
+        \hline
+        $(0,0,0.6)$ & $(0.1,0,0.6)$ & 0.5 & 1 & $(0.0141,0,0.6)$ --- x-axis only ($\alpha = \sqrt{0.02} \approx 0.1414$) \\
+        \hline
+        $(0,0,0.6)$ & $(0,0,1.2)$ & 1 & 1 & $(0,0,0.612)$ --- z-axis only, components are independent \\
+        \hline
+        $(0.1,0,0.6)$ & $(0,0,0.6)$ & 0.5 & 1 & $(0.0859,0,0.6)$ --- approach from above, symmetric \\
+        \hline
+        $(0,0,1)$ & $(0.1,0.2,0.6)$ & $-1$ & 1 & $(5,10,-19)$ --- $\alpha = 50$, overshoots; error guessing (out-of-range smoothing) \\
+        \hline
+\noalign{\vspace{4pt}}
+\caption{Unit tests for \texttt{lerpEye}.}\label{tab:test_lerpEye}\\
+\end{longtable}
+}
+
+\section{Integration testing}
+
+
+To choose an integration strategy, we start from the structure of our
+architecture (Figure~\ref{fig:arch}), which has three layers. The Frontend (GUI) and the Data layer (Debug data, Database) both
+use the Backend (Head Tracking, Bridge, Rendering). Inside the Backend, Head
+Tracking and Rendering use the Bridge, so the Bridge is the lowest package
+that every other package depends on. We therefore use sandwich
+(hybrid) integration, with the Backend as the target layer. The Backend is integrated bottom-up, starting from the Bridge and adding one package at a time around it, with test drivers calling the packages in place of the GUI. At the same time, the packages that use the Backend are integrated top-down, meaning that the GUI and Debug data are first tested against stubs of the Backend packages, and the stubs are then replaced one by one by the real packages. Finally, all three layers are joined and tested end to end.
+
+\begin{figure}[H]
     \centering
-    \label{tab:test_cases}
-    \begin{tabular}{|c|c|c|c|c|}
-        \hline
-        Input Parameter 1 & Input Parameter 2 & $\cdots$ & Input Parameter N & Expected Output \\
-        \hline
-        $value_{1,1}$ & $value_{1,2}$ & $\cdots$ & $value_{1,N}$ & output/error/exception \\
-        \hline
-        $\vdots$ & $\vdots$ & $\ddots$ & $\vdots$ & $\vdots$ \\
-        \hline
-        $value_{M,1}$ & $value_{M,2}$ & $\cdots$ & $value_{M,N}$ & output/error/exception \\
-        \hline
-    \end{tabular}
-\end{table}
-Each row should contain a set of input parameters and the expected result for the method. Make sure you use the strategies presented in the lectures for defining an adequate number of test cases.
-\section{Integration testing (1.5 page)} 
-Copy the architectural diagram from assignment 3. Define a strategy for integration testing of your code, specifying:
-\begin{itemize}
-    \item The strategy used.
-    \item The motivation for its use, main advantages and disadvantages connected to your architecture.
-    \item Specify what components will need to be stubbed out to perform a specific integration test.
-\end{itemize}
+    \includegraphics[width=0.75\textwidth]{archi_design_diagram.pdf}
+    \caption{Package diagram from Assignment~3}
+    \label{fig:arch}
+\end{figure}
+
+Our main motivation for this strategy is that the Bridge is the centre of
+the architecture. Head Tracking, Rendering, the GUI and Debug data all depend on
+it, so it is integrated first and tested most often. The main advantages are that the layers can be developed and tested in parallel by different sub-teams, and that each step adds only one package, so faults are easy to locate. In addition, replacing the webcam with a synthetic position source lets most of the tests run automatically on CI. The main
+disadvantages are that stubs and drivers must be written and kept in step with
+the real interfaces and that the complete system is only tested at the end, so
+real-time problems such as camera frame drops, detection latency and render
+timing only appear once the real components are connected.
+Table~\ref{tab:integration} lists the planned integration tests and the
+components that must be stubbed for each. IT1--IT3 form the bottom-up part,
+and IT4 and IT5 form the top-down part, which runs in parallel.
+
+{\footnotesize
+\begin{longtable}{|p{0.5cm}|>{\raggedright\arraybackslash}p{2.5cm}|>{\raggedright\arraybackslash}p{3.4cm}|>{\raggedright\arraybackslash}p{3.9cm}|}
+\hline
+\textbf{ID} & \textbf{Packages integrated} & \textbf{Stubs needed} & \textbf{What is verified} \\
+\hline
+\endhead
+IT1 & Head Tracking + Bridge &
+Webcam and face detector (synthetic or recorded poses). Rendering (only
+records render requests). &
+The Bridge collects the latest pose and requests a new render only when the
+user moves. A lost face is handled without errors. \\
+\hline
+IT2 & Bridge + Rendering &
+Head Tracking (scripted poses). &
+A render request gives the expected off-axis projection, and one frame is
+drawn per tick. \\
+\hline
+IT3 & Whole Backend &
+Webcam (synthetic poses). Debug data (empty logger). &
+Pose in, correct frame out across all three Backend packages. \\
+\hline
+IT4 & GUI + Backend (top-down) &
+At first Head Tracking, Bridge and Rendering (fixed poses and frames), then
+replaced one by one by the real packages. &
+Settings reach the Backend, game levels load and the window shows the
+rendered frames. \\
+\hline
+IT5 & Debug data + Database &
+Head Tracking, Bridge and Rendering (fake frame rate, latency and
+tracking-error streams). &
+Metrics and level results are logged, stored in one place and can be
+analysed. \\
+\hline
+IT6 & Full system &
+None (real webcam, the test is run manually). &
+End-to-end behaviour during a game level. The logged frame rate and latency
+meet the targets. \\
+\hline
+\noalign{\vspace{4pt}}
+\caption{Integration test plan and required stubs.}\label{tab:integration}\\
+\end{longtable}
+}
+
+\appendix
+\section{Source code under test}
+\label{app:source}
+The following listing is the complete file
+\texttt{GUI/src/routes/projection.ts} as tested in Section~\ref{sec:unit}.
+
+\begin{lstlisting}[basicstyle=\ttfamily\footnotesize, breaklines=true, frame=single, tabsize=4, columns=fullflexible]
+//Pure math for the off-axis parallax projection, extracted from
+//blender_scene.svelte so it can be unit tested without a DOM or WebGL.
+
+export const SCREEN_H = 0.3; //physical monitor height in metres
+export const HEAD_RANGE = 0.25; //max head offset in metres at the screen edge
+export const NEAR = 0.01;
+export const FAR = 1000;
+
+export interface Vec2 {
+	x: number;
+	y: number;
+}
+
+export interface Vec3 {
+	x: number;
+	y: number;
+	z: number;
+}
+
+export interface ParallaxSettings {
+	intensity: number;
+	depth: number;
+	smoothing: number;
+}
+
+// -1 (left/bottom), 1 (right/top)
+export function headFromMouse(
+	clientX: number,
+	clientY: number,
+	width: number,
+	height: number
+): Vec2 {
+	return {
+		x: (clientX / width) * 2 - 1,
+		y: 1 - (clientY / height) * 2
+	};
+}
+
+export function zoomStep(zoom: number, deltaY: number): number {
+	const next = zoom * Math.exp(-deltaY * 0.001);
+	return Math.min(Math.max(next, 0.3), 3);
+}
+
+export function eyeTarget(head: Vec2, settings: ParallaxSettings): Vec3 {
+	return {
+		x: head.x * HEAD_RANGE * settings.intensity,
+		y: head.y * HEAD_RANGE * settings.intensity,
+		z: Math.max(settings.depth, 1) / 100 //slider is in cm
+	};
+}
+
+export function lerpEye(eye: Vec3, target: Vec3, smoothing: number): Vec3 {
+	const a = Math.pow(0.02, smoothing);
+	return {
+		x: eye.x + (target.x - eye.x) * a,
+		y: eye.y + (target.y - eye.y) * a,
+		z: eye.z + (target.z - eye.z) * a
+	};
+}
+
+export function frustumEdges(eye: Vec3, zoom: number, aspect: number) {
+	const screenH = SCREEN_H / zoom;
+	const screenW = screenH * aspect;
+	const k = NEAR / eye.z;
+	return {
+		left: (-screenW / 2 - eye.x) * k,
+		right: (screenW / 2 - eye.x) * k,
+		bottom: (-screenH / 2 - eye.y) * k,
+		top: (screenH / 2 - eye.y) * k
+	};
+}
+\end{lstlisting}
+
 \end{document}
